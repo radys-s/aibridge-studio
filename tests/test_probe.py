@@ -41,7 +41,9 @@ class ProbeGateway:
 
 def client(tmp_path: Path, gw: ProbeGateway) -> TestClient:
     settings = Settings(data_dir=tmp_path / "d", worker_models=MODELS)
-    return TestClient(create_app(settings, gateway=gw, leads={}, start_runner=False))
+    return TestClient(
+        create_app(settings, gateway=gw, leads={}, start_runner=False), base_url="http://127.0.0.1"
+    )
 
 
 PING_CALL = {

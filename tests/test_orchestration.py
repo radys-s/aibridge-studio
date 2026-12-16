@@ -221,7 +221,7 @@ def test_stream_catch_up_sends_messages_events_and_state(tmp_path: Path, repo: P
     settings = Settings(data_dir=tmp_path / "d", worker_models=MODELS)
     leads: dict[str, Any] = {"autopilot": FakeLead("autopilot")}
     app = create_app(settings, gateway=FakeGateway([]), leads=leads, start_runner=False)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         body = {"goal": "Přidej median", "repo_path": str(repo)}
         run_id = c.post("/api/tasks", json=body, headers={"X-Studio": "1"}).json()["run_id"]
         res = c.get(f"/api/runs/{run_id}/stream?follow=false")

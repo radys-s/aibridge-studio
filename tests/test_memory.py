@@ -169,7 +169,7 @@ def test_handoff_proposal_follows_the_template(vault: Vault) -> None:
 def test_vault_api_lists_only_shared_projects(tmp_path: Path, repo: Path, vault: Vault) -> None:
     settings = Settings(data_dir=tmp_path / "d", worker_models=MODELS, vault_path=vault.root)
     app = create_app(settings, gateway=FakeGateway([]), leads={}, start_runner=False)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         overview = c.get("/api/vault").json()
         assert overview["projects"] == ["02 Projekty/Calc.md"]
         project = c.get("/api/vault/project", params={"note": "02 Projekty/Calc.md"}).json()
