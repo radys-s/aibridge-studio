@@ -86,7 +86,10 @@ def test_empty_overview_has_no_made_up_rates(tmp_path: Path) -> None:
 
 def test_overview_endpoint_clamps_the_window(tmp_path: Path) -> None:
     settings = Settings(data_dir=tmp_path / "d")
-    with TestClient(create_app(settings, gateway=None, leads={}, start_runner=False)) as c:
+    with TestClient(
+        create_app(settings, gateway=None, leads={}, start_runner=False),
+        base_url="http://127.0.0.1",
+    ) as c:
         seed(c.app.state.db)  # type: ignore[attr-defined]
         res = c.get("/api/overview?days=7").json()
         assert res["days"] == 7 and res["runs"] == 4

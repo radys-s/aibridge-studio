@@ -172,8 +172,14 @@ def create_app(
     app.state.db = db
     app.state.runner = runner
 
+    allowed_hosts = {settings.host, "127.0.0.1", "localhost"}
+
     @app.middleware("http")
     async def csrf_guard(request: Request, call_next):  # type: ignore[no-untyped-def]
+        # A DNS-rebound page is same-origin, so only the Host header gives it away.
+        host = request.headers.get("host", "").rsplit(":", 1)[0]
+        if host not in allowed_hosts:
+            return JSONResponse({"detail": "forbidden"}, status_code=403)
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             origin = request.headers.get("origin")
             if request.headers.get("x-studio") != "1" or (origin and origin not in allowed_origins):

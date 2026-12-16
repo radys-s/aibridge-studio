@@ -143,7 +143,7 @@ def _client(tmp_path: Path) -> TestClient:
         leads={"autopilot": FakeLead("autopilot")},
         start_runner=False,
     )
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1")
 
 
 def test_api_csrf_guard_and_validation(tmp_path: Path, repo: Path) -> None:
@@ -206,3 +206,12 @@ def test_live_omniroute_reports_actual_model() -> None:
         [{"role": "user", "content": "Reply with exactly: PONG"}],
     )
     assert res.provider and res.actual_model
+
+
+def test_api_refuses_rebound_host(tmp_path: Path) -> None:
+    c = _client(tmp_path)
+    assert c.get("/api/health").status_code == 200
+    assert c.get("/api/health", headers={"host": "localhost:8765"}).status_code == 200
+    for host in ("attacker.example:8765", "127.0.0.1.attacker.example"):
+        assert c.get("/api/health", headers={"host": host}).status_code == 403
+        assert c.get("/api/tasks", headers={"host": host}).status_code == 403
