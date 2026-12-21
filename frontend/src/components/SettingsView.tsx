@@ -116,11 +116,78 @@ function KeySources() {
   );
 }
 
+/** Why a model's gateway can't reach it right now; Refrakt models go through Refrakt (ADR 0007). */
+function gatewayDown(health: Health, model: string): string | null {
+  if (model.startsWith("refrakt/")) {
+    if (!health.gateway.refrakt) return "Refrakt nepřipojený";
+    return health.gateway.refrakt.reachable ? null : "Refrakt nedostupný";
+  }
+  return health.gateway.reachable ? null : "OmniRoute nedostupný";
+}
+
+const REFRAKT_REPO_URL = "https://github.com/radys-s/refrakt";
+
+function GatewayState({ up, off }: { up: boolean; off?: boolean }) {
+  if (off) return <span className="badge">nepřipojený</span>;
+  return up ? <span className="badge good">dostupný</span> : <span className="badge bad">nedostupný</span>;
+}
+
+function Gateways({ health }: { health: Health | null }) {
+  if (!health) return <p className="muted">Načítám…</p>;
+  const refrakt = health.gateway.refrakt;
+  return (
+    <>
+      <p className="hint">
+        Studio posílá dotazy na modely přes bránu. Klíče k poskytovatelům drží brána, Studio je nikdy nevidí.
+      </p>
+      <ul className="plain gateways">
+        <li>
+          <strong>OmniRoute</strong> <GatewayState up={health.gateway.reachable} />
+          <div className="small muted">Hlavní brána, klíče přidáš v OmniRoute → Providers (viz Klíče níže).</div>
+        </li>
+        <li>
+          <strong>Refrakt</strong> <GatewayState up={!!refrakt?.reachable} off={!refrakt} />
+          <div className="small muted">
+            Druhá brána: modely <code>refrakt/…</code> použijí klíče uložené v Refraktu. Když běží obě, OmniRoute má
+            přednost.
+          </div>
+        </li>
+      </ul>
+      {!refrakt ? (
+        <details className="advanced">
+          <summary>Jak připojit Refrakt</summary>
+          <ol className="small">
+            <li>
+              Spusť{" "}
+              <a href={REFRAKT_REPO_URL} target="_blank" rel="noreferrer">
+                Refrakt
+              </a>{" "}
+              (výchozí adresa <code>http://127.0.0.1:8000</code>).
+            </li>
+            <li>
+              Před spuštěním Studia nastav <code>REFRAKT_GATEWAY_TOKEN</code> na hodnotu <code>GATEWAY_TOKEN</code> z
+              Refraktu. Jinou adresu nastavíš v <code>STUDIO_REFRAKT_URL</code>.
+            </li>
+            <li>Restartuj Studio. Refrakt se tu objeví jako dostupný a jeho modely v tabulce výše.</li>
+          </ol>
+        </details>
+      ) : (
+        !refrakt.reachable && (
+          <p className="alert warn">
+            Refrakt je nastavený, ale neodpovídá. Zkontroluj, že běží a že <code>STUDIO_REFRAKT_URL</code> míří na něj.
+          </p>
+        )
+      )}
+    </>
+  );
+}
+
 function ModelState({ health, m }: { health: Health; m: ModelInfo }) {
   const reliability = reliabilityText(m.stats);
+  const down = gatewayDown(health, m.id);
   let state;
   if (m.blocked) state = BLOCKED_LABELS[m.blocked];
-  else if (!health.gateway.reachable) state = "OmniRoute nedostupný";
+  else if (down) state = down;
   else if (m.cooldown_until && m.cooldown_kind === "setup") {
     // A missing key or provider setting does not fix itself (Cloudflare needs the Account ID).
     const note = KEY_SOURCES.find((k) => k.provider === m.provider)?.note;
@@ -312,6 +379,11 @@ export function SettingsView({ settings, health, onSaved }: Props) {
       </section>
 
       <section className="card">
+        <h2>Brána</h2>
+        <Gateways health={health} />
+      </section>
+
+      <section className="card">
         <h2>Klíče</h2>
         <KeySources />
       </section>
@@ -319,10 +391,6 @@ export function SettingsView({ settings, health, onSaved }: Props) {
       <section className="card">
         <h2>Dnes</h2>
         <ul className="plain">
-          <li>
-            OmniRoute:{" "}
-            {health?.gateway.reachable ? <span className="badge good">dostupný</span> : <span className="badge bad">nedostupný</span>}
-          </li>
           {health && <Budget health={health} />}
           {cooling.map(([model, until]) => (
             <li key={model} className="small muted">
