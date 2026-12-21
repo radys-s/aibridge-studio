@@ -295,6 +295,11 @@ ul.plain li {
     height: auto !important;
     min-height: 70vh;
   }
+  /* The inspector sits under the thread: anchor scrolling on it, not on thread items, so a
+     growing live thread does not push the open inspector down. */
+  .run-view.split .thread {
+    overflow-anchor: none;
+  }
 }
 @media (max-width: 760px) {
   .layout {
