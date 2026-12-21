@@ -106,3 +106,41 @@ a compact phone sidebar so the composer starts on the first screen (F8); a "Brá
 Settings with Refrakt setup (F9); ask models for Czech plan / review text (F10); refuse the vault
 as a typed repository path in `create_task` (found in review of #12).
 
+
+## 2026-12-21 — UX next steps F4b, F8, F9 and the vault guard
+
+Four of the five next steps from the November audit, one commit each on `tomas/ux-next-steps`
+(branched off `main`: `tomas/wip-v07-memory` shares no ancestor with `main`, and the steps
+target `main`'s code).
+
+**Changes:**
+- F4b Live thread no longer drags the inspector away. A shared `useFollowEnd` hook follows the
+  end of the thread only while the reader is at the end, measured against the real scroll
+  container (`main.main` at ≤ 1100 px, not the window), and re-arms after a resize or when a
+  collapsed agent log is reopened. `overflow-anchor: none` on the split thread stops the
+  browser's scroll anchoring from moving the page. New E2E `follow.spec.ts` (2 cases).
+- F8 Phone sidebar folds into one header row with an "Úkoly" toggle and a count; picking a task
+  closes it and keeps keyboard focus on the toggle. At 390 × 844 the composer's Spustit is on
+  the first screen (sidebar < 80 px high).
+- F9 Settings has a "Brána" section: OmniRoute and Refrakt state, and when Refrakt is not
+  configured a three-step "Jak připojit Refrakt" (`REFRAKT_GATEWAY_TOKEN`,
+  `STUDIO_REFRAKT_URL`, restart). Refrakt model rows say "Refrakt nepřipojený / nedostupný" or
+  "Chybí klíč v Refraktu" instead of OmniRoute's wording. New E2E `settings.spec.ts`.
+- `create_task` answers 422 when the typed repository is the Obsidian vault, inside it, or
+  contains it. pytest case for all three plus a sibling path; E2E case from the composer.
+
+**Numbers:** Playwright 12 → 17 (all green on Linux); Vitest 40; pytest 192 passed / 6
+skipped; ruff and mypy clean. CSS 39.6 → 40.3 kB (8.9 kB gzip), JS 304 → 308 kB (94.8 kB gzip).
+
+**What worked:** writing each E2E case so it fails on the old code first. The first resize test
+passed on the broken hook (a 10 px shrink stayed inside the slack); 40 px made it discriminate.
+Free-worker review found a real latch bug in the first F4b hook and three F8/F9 issues (Refrakt
+blocked-state precedence, wrong setup label, lost focus), all fixed.
+
+**What didn't:** the vault E2E case first asserted "no runs at all", which broke when the other
+specs had already created runs on the shared server; it now checks that no run points at the
+vault. `tomas/wip-v07-memory` builds but fails 4 pytest cases and mypy on Linux (Windows-only
+APIs); not checked on Windows.
+
+**Next:** ask models for Czech plan and review text (F10); decide how `wip-v07-memory` gets
+back onto `main` (rebase or port, since there is no merge base).
