@@ -186,9 +186,13 @@ function ModelState({ health, m }: { health: Health; m: ModelInfo }) {
   const reliability = reliabilityText(m.stats);
   const down = gatewayDown(health, m.id);
   let state;
-  if (m.blocked) state = BLOCKED_LABELS[m.blocked];
+  const viaRefrakt = m.id.startsWith("refrakt/");
+  if (m.blocked === "privacy" || m.blocked === "paid") state = BLOCKED_LABELS[m.blocked];
   else if (down) state = down;
-  else if (m.cooldown_until && m.cooldown_kind === "setup") {
+  else if (m.blocked) state = viaRefrakt ? "poskytovatel nepřipojen v Refraktu" : BLOCKED_LABELS[m.blocked];
+  else if (m.cooldown_until && m.cooldown_kind === "setup" && viaRefrakt) {
+    state = <span className="badge warn">Chybí klíč v Refraktu</span>;
+  } else if (m.cooldown_until && m.cooldown_kind === "setup") {
     // A missing key or provider setting does not fix itself (Cloudflare needs the Account ID).
     const note = KEY_SOURCES.find((k) => k.provider === m.provider)?.note;
     state = (

@@ -27,9 +27,11 @@ test("phone: the task list shows tasks and Podrobnosti brings the details into v
   const foot = (await page.locator(".sidebar-foot").boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(foot.y);
 
-  // Picking a task folds the list away again.
-  await item.click();
+  // Picking a task folds the list away again; focus stays on a visible control.
+  await item.focus();
+  await page.keyboard.press("Enter");
   await expect(item).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Úkoly/ })).toBeFocused();
 
   // Below 1100 px the inspector sits under the thread; opening it must bring it into view.
   await page.evaluate(() => window.scrollTo(0, 0));

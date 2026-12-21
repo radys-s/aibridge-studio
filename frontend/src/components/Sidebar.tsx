@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isActive, type Health, type RunSummary } from "../api";
 import { activeProviders } from "../options";
 import { plural, relativeTime, STATE_LABELS } from "../format";
@@ -57,7 +57,10 @@ export function Sidebar(p: Props) {
   const [query, setQuery] = useState("");
   // Phone only (CSS): the sidebar folds into one header row; this opens the rest.
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const go = (fn: () => void) => () => {
+    // Closing hides the control just pressed; keep keyboard focus on the visible toggle.
+    if (open) toggle.current?.focus();
     setOpen(false);
     fn();
   };
@@ -77,6 +80,7 @@ export function Sidebar(p: Props) {
       </div>
       <button
         type="button"
+        ref={toggle}
         className={`side-toggle${waiting ? " attn" : ""}`}
         aria-expanded={open}
         aria-controls="side-runs"
