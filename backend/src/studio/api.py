@@ -277,6 +277,16 @@ def create_app(
         repo = Path(spec.repo_path)
         if not repo.is_absolute() or not (repo / ".git").exists():
             raise HTTPException(422, "repo_path must be an absolute path to a git repository")
+        if settings.vault_path is not None:
+            resolved = repo.resolve()
+            vault_root = settings.vault_path.resolve()
+            contains_vault = (
+                resolved == vault_root
+                or vault_root in resolved.parents
+                or resolved in vault_root.parents
+            )
+            if contains_vault:
+                raise HTTPException(422, "repo_path must not be the Obsidian vault or contain it")
         if spec.project_note:
             vault = settings.vault()
             if vault is None or not vault.shareable(spec.project_note):

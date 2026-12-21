@@ -1,7 +1,31 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 const ARTIFACTS = join(process.env.STUDIO_E2E_TMP!, "screenshots");
+
+test("the Obsidian vault path is refused as a repository", async ({ page }) => {
+  const vault = join(process.env.STUDIO_E2E_TMP!, "vault");
+  // Make the vault a git repo so the pre-existing .git check passes and only the
+  // new vault rule can refuse it.
+  execFileSync("git", ["-C", vault, "init", "-q", "-b", "main"]);
+  let taskCalls = 0;
+  await page.route("**/api/tasks", async (route) => {
+    taskCalls++;
+    const response = await route.fetch();
+    const data = await response.json().catch(() => ({}));
+    await route.fulfill({ status: response.status(), json: data });
+  });
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Nové zadání" }).click();
+  await page.getByLabel("Zadání", { exact: true }).fill("Refuse the vault as a repo");
+  await page.locator(".repo-field input").fill(vault);
+  await page.getByRole("button", { name: "Spustit", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Obsidian vault", { timeout: 30_000 });
+  expect(taskCalls).toBe(1);
+  const runs: { repo_path: string }[] = await (await page.request.get("/api/runs")).json();
+  expect(runs.filter((run) => run.repo_path === vault)).toHaveLength(0);
+});
 
 test("project switching clears preview and repository before a delayed load; errors block submit", async ({ page }) => {
   const notes = ["02 Projekty/Alpha.md", "02 Projekty/Beta.md", "02 Projekty/Broken.md"];
