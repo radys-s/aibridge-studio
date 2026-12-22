@@ -295,6 +295,11 @@ ul.plain li {
     height: auto !important;
     min-height: 70vh;
   }
+  /* The inspector sits under the thread: anchor scrolling on it, not on thread items, so a
+     growing live thread does not push the open inspector down. */
+  .run-view.split .thread {
+    overflow-anchor: none;
+  }
 }
 @media (max-width: 760px) {
   .layout {
@@ -2199,9 +2204,54 @@ td .meter {
   font-variant-numeric: tabular-nums;
 }
 
+.side-toggle {
+  display: none;
+}
 @media (max-width: 760px) {
-  /* The list gets its own room (three to four tasks) instead of what was left of a sidebar
-     capped at 45vh, which was 14 px. Kept short so the page below still starts high. */
+  /* The sidebar folds into one header row (brand, Úkoly, Nový úkol) so the page below starts
+     on the first screen; Úkoly opens the list, search and footer under it. */
+  .sidebar {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .brand {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font-size: 0.78rem;
+  }
+  .side-toggle {
+    display: inline-flex;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+  .side-count {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .side-toggle.attn .side-count {
+    color: var(--warn);
+  }
+  .side-toggle .chev {
+    transition: transform 0.15s var(--ease);
+  }
+  .side-toggle[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
+  }
+  .new-task {
+    padding-inline: 0.9rem;
+  }
+  .sidebar > :is(.telemetry, .search, .waiting, .run-list, .sidebar-foot) {
+    flex: 0 0 100%;
+    order: 1;
+  }
+  .sidebar:not(.open) > :is(.telemetry, .search, .waiting, .run-list, .sidebar-foot) {
+    display: none;
+  }
+  /* The list gets its own room (three to four tasks), kept short so the page below starts high. */
   .run-list {
     flex: none;
     max-height: min(30vh, 11rem);

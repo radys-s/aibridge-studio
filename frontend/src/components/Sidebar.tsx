@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isActive, type Health, type RunSummary } from "../api";
 import { activeProviders } from "../options";
 import { plural, relativeTime, STATE_LABELS } from "../format";
@@ -55,6 +55,15 @@ export function groupByRepo(runs: RunSummary[]): { repo: string; runs: RunSummar
 
 export function Sidebar(p: Props) {
   const [query, setQuery] = useState("");
+  // Phone only (CSS): the sidebar folds into one header row; this opens the rest.
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const go = (fn: () => void) => () => {
+    // Closing hides the control just pressed; keep keyboard focus on the visible toggle.
+    if (open) toggle.current?.focus();
+    setOpen(false);
+    fn();
+  };
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const runs = q ? p.runs.filter((r) => r.title.toLowerCase().includes(q) || r.repo_path.toLowerCase().includes(q)) : p.runs;
@@ -65,10 +74,22 @@ export function Sidebar(p: Props) {
   const h = p.health;
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${open ? " open" : ""}`}>
       <div className="brand">
         <span className="logo" aria-hidden="true">◆</span> <span className="brand-name">AI Bridge Studio</span>
       </div>
+      <button
+        type="button"
+        ref={toggle}
+        className={`side-toggle${waiting ? " attn" : ""}`}
+        aria-expanded={open}
+        aria-controls="side-runs"
+        onClick={() => setOpen(!open)}
+      >
+        Úkoly <span className="side-count">{waiting || p.runs.length}</span>
+        <span className="sr-only">{waiting ? ` (${waiting} ${plural(waiting, "čeká", "čekají", "čeká")} na tebe)` : ""}</span>
+        <span className="chev" aria-hidden="true">▾</span>
+      </button>
       <div className="telemetry">
         <span className={`telemetry-live${active ? " on" : ""}`}>
           <span className={`eq${active ? " on" : ""}`} aria-hidden="true">
@@ -81,7 +102,7 @@ export function Sidebar(p: Props) {
         </span>
         <Clock />
       </div>
-      <button type="button" className={`new-task${p.view === "new" ? " on" : ""}`} onClick={p.onNew}>
+      <button type="button" className={`new-task${p.view === "new" ? " on" : ""}`} onClick={go(p.onNew)}>
         Nový úkol
       </button>
       <input
@@ -94,7 +115,7 @@ export function Sidebar(p: Props) {
       />
       {waiting > 0 && <p className="small waiting">{waiting} {plural(waiting, "čeká", "čekají", "čeká")} na tebe</p>}
 
-      <nav aria-label="Úkoly" className="run-list">
+      <nav aria-label="Úkoly" className="run-list" id="side-runs">
         {p.runsError && <p className="error small">{p.runsError}</p>}
         {p.runs.length === 0 && !p.runsError && <p className="muted small">Zatím žádné úkoly.</p>}
         {groups.map((g) => (
@@ -109,7 +130,7 @@ export function Sidebar(p: Props) {
                     type="button"
                     className={"run-item" + (r.id === p.selectedId ? " selected" : "")}
                     aria-current={r.id === p.selectedId ? "page" : undefined}
-                    onClick={() => p.onSelect(r.id)}
+                    onClick={go(() => p.onSelect(r.id))}
                     title={STATE_LABELS[r.state] ?? r.state}
                   >
                     <span
@@ -155,10 +176,10 @@ export function Sidebar(p: Props) {
           )}
         </div>
         <div className="foot-buttons">
-          <button type="button" className={`small${p.view === "overview" ? " on" : ""}`} onClick={p.onOverview}>
+          <button type="button" className={`small${p.view === "overview" ? " on" : ""}`} onClick={go(p.onOverview)}>
             Přehled
           </button>
-          <button type="button" className={`small${p.view === "settings" ? " on" : ""}`} onClick={p.onSettings}>
+          <button type="button" className={`small${p.view === "settings" ? " on" : ""}`} onClick={go(p.onSettings)}>
             Nastavení
           </button>
           <button type="button" className="small" onClick={p.onTheme} aria-label="Přepnout motiv" title="Motiv">

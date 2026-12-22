@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import MODELS, FakeGateway, FakeLead
+from conftest import MODELS, FakeGateway, FakeLead, git
 from studio.api import create_app
 from studio.config import Settings
 from studio.gateway import OmniRouteGateway
@@ -206,6 +207,54 @@ def test_live_omniroute_reports_actual_model() -> None:
         [{"role": "user", "content": "Reply with exactly: PONG"}],
     )
     assert res.provider and res.actual_model
+
+
+def test_api_refuses_vault_as_repo(tmp_path: Path, repo: Path) -> None:
+    def post(root: Path, repo_path: Path) -> dict[str, str]:
+        settings = Settings(data_dir=tmp_path / "d", worker_models=MODELS, vault_path=root)
+        app = create_app(
+            settings,
+            gateway=FakeGateway([]),
+            leads={"autopilot": FakeLead("autopilot")},
+            start_runner=False,
+        )
+        body = {
+            "title": "t1t",
+            "goal": "a goal long enough",
+            "repo_path": str(repo_path),
+            "allowed_paths": ["calc/*.py"],
+            "acceptance_criteria": ["x"],
+            "acceptance_commands": ["python -m unittest"],
+        }
+        return (
+            TestClient(app, base_url="http://127.0.0.1")
+            .post("/api/tasks", json=body, headers={"X-Studio": "1"})
+            .json()
+        )
+
+    refused = "repo_path must not be the Obsidian vault or contain it"
+    outer = tmp_path / "outer"
+    vault = outer / "vault"
+    vault.mkdir(parents=True)
+    (vault / "note.md").write_text("# Calc\n")
+    # (a) the vault itself is a git repo: only the vault rule refuses it
+    git(vault, "init", "-q", "-b", "main")
+    assert post(vault, vault) == {"detail": refused}
+
+    # (b) a git repo inside the vault
+    inner = vault / "inner"
+    inner.mkdir()
+    git(inner, "init", "-q", "-b", "main")
+    assert post(vault, inner) == {"detail": refused}
+
+    # (c) a git repo that contains the vault
+    git(outer, "init", "-q", "-b", "main")
+    assert post(vault, outer) == {"detail": refused}
+
+    # (d) a sibling path sharing the vault's name prefix is not refused
+    sibling = tmp_path / "vault-other"
+    shutil.copytree(repo, sibling)
+    assert "run_id" in post(vault, sibling)
 
 
 def test_api_refuses_rebound_host(tmp_path: Path) -> None:

@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 // End-to-end tests against a real Studio server with a scripted gateway (no live models,
 // STUDIO_FAKE_GATEWAY=1). The fixture repo and vault are rebuilt by e2e/prepare.mjs.
-const PORT = 8799;
+const PORT = Number(process.env.STUDIO_E2E_PORT ?? 8799);
 const TMP = process.env.STUDIO_E2E_TMP ?? mkdtempSync(join(tmpdir(), "aibridge-studio-e2e-"));
 process.env.STUDIO_E2E_TMP = TMP;
 

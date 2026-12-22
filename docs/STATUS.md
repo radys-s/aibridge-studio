@@ -10,6 +10,10 @@
 - UX audit 2026-11 (`docs/ux-audit-2026-11.md`) and fixes #11–#15: phone task list and details
   panel, repo hint from POSIX paths, a notice instead of a dead run when no gateway answers,
   Refrakt in the sidebar, Czech decision reasons with the next step, correct Czech plurals.
+- 2026-12-21 (`tomas/ux-next-steps`): a live thread follows its end without pulling the
+  inspector away (F4b); one-row phone sidebar, composer on the first screen at 390 px (F8);
+  "Brána" settings section with Refrakt setup and honest Refrakt model state (F9);
+  `create_task` refuses the Obsidian vault as a repository. Next: Czech plan/review text (F10).
 
 ## v0.5 — daily comfort and reliability (2026-10-10, branch `v0.5`, Claude Code)
 

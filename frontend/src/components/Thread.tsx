@@ -25,6 +25,7 @@ import { actorLead, buildThread, latestDraftId, progress, type StageState } from
 import { explainReason } from "../reasons";
 import { CopyButton, ExitBadge, latestOutput, List } from "./bits";
 import { StateBadge } from "./StateBadge";
+import { useFollowEnd } from "../scroll";
 
 type Act = (action: RunAction, body?: ActionBody) => Promise<boolean>;
 
@@ -62,14 +63,11 @@ export function readable(text: string): string {
 }
 
 function AgentStream({ events, running }: { events: AgentEvent[]; running: boolean }) {
-  const end = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(running);
   useEffect(() => {
     if (running) setOpen(true);
   }, [running]);
-  useEffect(() => {
-    if (open && running) end.current?.scrollIntoView({ block: "nearest" });
-  }, [events.length, open, running]);
+  const end = useFollowEnd(events.length, open && running);
   if (events.length === 0) return running ? <p className="muted small thinking">Agent přemýšlí…</p> : null;
   const shown = events.slice(-300);
   const tools = events.filter((e) => e.kind === "tool").length;
@@ -728,12 +726,8 @@ export function Thread({ detail, live, onChanged, detailsOpen, onToggleDetails, 
   const [sending, setSending] = useState(false);
   const actionPending = useRef(new Set<RunAction>());
   const replyPending = useRef(false);
-  const bottom = useRef<HTMLDivElement>(null);
-  const count = items.length;
-
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
-  }, [count]);
+  // A running step grows by its agent's records without adding a thread item.
+  const bottom = useFollowEnd(`${items.length}:${detail.agent_events.length}`);
 
   const act: Act = async (action, body = {}) => {
     if (actionPending.current.has(action)) return false;
