@@ -38,10 +38,15 @@ export function useFollowEnd(trigger: unknown, enabled = true) {
   }, []);
 
   useEffect(() => {
-    // Only the reader moves away from the end: content growth alone never clears atEnd.
-    const update = () => {
+    // Only the reader moves away from the end: content growth alone never clears atEnd. A scroll
+    // of another box (an agent log inside the thread) says nothing about this one.
+    const update = (e: Event) => {
       const node = el.current;
-      if (node && node.offsetParent !== null) atEnd.current = belowFold(node).gap <= SLACK;
+      if (!node || node.offsetParent === null) return;
+      const { box, gap } = belowFold(node);
+      const scrolled = e.target === document ? document.scrollingElement : e.target;
+      if (e.type === "scroll" && scrolled !== box) return;
+      atEnd.current = gap <= SLACK;
     };
     document.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("resize", update);

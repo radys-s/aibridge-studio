@@ -726,7 +726,8 @@ export function Thread({ detail, live, onChanged, detailsOpen, onToggleDetails, 
   const [sending, setSending] = useState(false);
   const actionPending = useRef(new Set<RunAction>());
   const replyPending = useRef(false);
-  const bottom = useFollowEnd(items.length);
+  // A running step grows by its agent's records without adding a thread item.
+  const bottom = useFollowEnd(`${items.length}:${detail.agent_events.length}`);
 
   const act: Act = async (action, body = {}) => {
     if (actionPending.current.has(action)) return false;

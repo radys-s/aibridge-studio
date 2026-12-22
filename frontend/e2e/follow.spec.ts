@@ -60,3 +60,24 @@ test("a thread read to the end keeps following after a small resize", async ({ p
   await expect.poll(() => items.count(), { timeout: 30_000 }).toBeGreaterThan(count);
   await expect(items.last()).toBeInViewport();
 });
+
+test("a scrolling log inside the thread does not stop the thread from following", async ({ page }) => {
+  const runId = await startRun(page, "Sledování s logem uvnitř");
+  const items = page.locator(".thread-body > :not(:empty)");
+  const count = await items.count();
+  await page.locator(".thread-body > :empty").last().evaluate((m) => m.scrollIntoView({ block: "end" }));
+
+  // An agent log opens in the last item: the thread grows below the fold and the log scrolls itself.
+  await items.last().evaluate(async (item) => {
+    const log = document.createElement("div");
+    log.style.cssText = "height: 350px; overflow-y: auto";
+    log.innerHTML = '<div style="height: 2000px"></div>';
+    item.append(log);
+    const scrolled = new Promise((done) => log.addEventListener("scroll", done, { once: true }));
+    log.scrollTop = 500;
+    await scrolled;
+  });
+  await reply(page, runId);
+  await expect.poll(() => items.count(), { timeout: 30_000 }).toBeGreaterThan(count);
+  await expect(items.last()).toBeInViewport();
+});
