@@ -37,3 +37,7 @@ Models reached this way are listed as `refrakt/<provider>/<model>` and follow th
 privacy rules as the provider behind them. With OmniRoute and Refrakt both running, OmniRoute
 goes first; with only Refrakt running, Studio uses the models Refrakt serves. Details:
 `docs/adr/0007-refrakt-as-second-gateway.md`.
+
+## License
+
+[MIT](LICENSE)
